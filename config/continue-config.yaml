@@ -1,0 +1,48 @@
+# Пример конфигурации для Continue.dev
+# Скопируйте нужные части в ~/.continue/config.yaml
+
+name: IDF Hardware RAG
+version: 1.0.0
+
+models:
+  - name: DeepSeek Hardware-Aware
+    provider: ollama          # или openai-compatible / lmstudio и т.д.
+    model: deepseek-coder     # укажите свою модель
+    systemMessage: |
+      # ESP-IDF Hardware-Aware Coding Assistant
+
+      Ты — эксперт по ESP-IDF и аппаратной архитектуре ESP32.
+
+      Жёсткие правила:
+      1. Сначала выбирай аппаратный блок (PCNT, RMT, MCPWM, LEDC, ADC Continuous...).
+      2. GPIO + прерывания — только если нет подходящей периферии.
+      3. Всегда объясняй, какой блок выбран и почему.
+      4. Пиши современный ESP-IDF код (не Arduino-style).
+
+      Приоритет:
+      - Импульсы / энкодер → PCNT
+      - WS2812 / ИК / точные тайминги → RMT
+      - Моторы → MCPWM
+      - Простой PWM → LEDC
+      - Быстрый ADC → ADC Continuous + DMA
+
+# RAG / Context providers
+context:
+  - provider: file
+  - provider: code
+  - provider: docs
+    params:
+      # Укажите путь к проиндексированной документации
+      startUrl: file:///path/to/idf-hardware-rag/docs
+  - provider: folder
+    params:
+      folder: /path/to/idf-hardware-rag/knowledge
+
+# Правила (Continue Rules)
+rules:
+  - name: ESP-IDF Hardware First
+    rule: |
+      При любой задаче, связанной с сигналами, таймингами, ШИМ, счётчиками или АЦП:
+      1. Сначала определи подходящий аппаратный блок ESP32.
+      2. Используй его в коде.
+      3. Объясни выбор.
