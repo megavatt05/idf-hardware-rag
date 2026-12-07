@@ -1,0 +1,88 @@
+name: Index & Validate RAG
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Embedding model preset"
+        required: false
+        default: "bge-small"
+        type: choice
+        options:
+          - mini
+          - bge-small
+          - bge-base
+          - nomic
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Show project structure
+        run: |
+          echo "=== Project structure ==="
+          find docs knowledge -type f | head -50
+          echo "..."
+          echo "Total files in docs/:"
+          find docs -type f | wc -l
+
+      - name: Run indexing
+        run: |
+          MODEL="${{ github.event.inputs.model || 'bge-small' }}"
+          echo "Using embedding model: $MODEL"
+          python scripts/index_lancedb.py --model "$MODEL" --device cpu
+
+      - name: Test search
+        run: |
+          python -c "
+          import lancedb
+          from pathlib import Path
+
+          db = lancedb.connect('lancedb')
+          table = db.open_table('esp_idf_hardware')
+          print('Table rows:', table.count_rows())
+
+          queries = [
+              'посчитать импульсы на входе',
+              'PCNT rotary encoder',
+              'RMT WS2812 LED strip',
+              'MCPWM motor control',
+              'LEDC PWM duty cycle'
+          ]
+
+          for q in queries:
+              print(f'\\n=== Query: {q} ===')
+              results = table.search(q).limit(3).to_list()
+              for i, r in enumerate(results, 1):
+                  src = r.get('source', '?')
+                  text = r.get('text', '')[:180].replace('\\n', ' ')
+                  print(f'{i}. [{src}] {text}...')
+          "
+
+      - name: Upload LanceDB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lancedb-index
+          path: lancedb/
+          retention-days: 7
+          if-no-files-found: warn
