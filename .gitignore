@@ -1,0 +1,26 @@
+# Vector databases / indexes
+*.index
+*.faiss
+chroma/
+qdrant_storage/
+lancedb/
+.embeddings/
+
+# ESP-IDF full docs (слишком тяжёлые, скачивайте отдельно)
+docs/esp-idf-full/
+docs/html/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db

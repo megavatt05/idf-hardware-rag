@@ -1,0 +1,14 @@
+# Основные зависимости для индексации
+lancedb>=0.17.0
+sentence-transformers>=3.0.0
+torch
+pandas
+pyarrow
+
+# Для сильных моделей (Qwen3-Embedding, Nomic, BGE-M3 и др.)
+transformers>=4.45.0
+accelerate
+einops
+
+# Если будете использовать очень новые модели — иногда нужно:
+# flash-attn   (только при наличии подходящего GPU)
